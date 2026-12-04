@@ -64,6 +64,21 @@ Add styles or import other files. */
   .w { color: #bbb; }
 }
 
+.td-box--primary {
+  p > a,
+  span > a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+
+    &:hover,
+    &:focus {
+      color: inherit;
+      text-decoration-thickness: 2px;
+    }
+  }
+}
+
 .td-box--2:has(.stay-involved) {
   background-color: var(--bs-body-bg);
   color: var(--bs-body-color);
