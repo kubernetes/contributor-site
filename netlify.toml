@@ -4,7 +4,7 @@ command = "make production-build"
 
 [build.environment]
 NODE_VERSION = "20.17.0"
-HUGO_VERSION = "0.144.2"
+HUGO_VERSION = "0.146.7"
 
 [context.production.environment]
 HUGO_ENV = "production"
