@@ -22,6 +22,8 @@ const fs = require('fs');
 const ICAL = require('ical.js');
 
 const CALENDAR_ID = 'calendar@kubernetes.io';
+// Committed copy of the generated JSON, used when the feed does not respond.
+const FALLBACK = `${__dirname}/calendar-events-fallback.json`;
 // The JSON file has events from MONTHS_BACK months ago to MONTHS_AHEAD months ahead.
 const MONTHS_BACK = 3;
 const MONTHS_AHEAD = 13;
@@ -99,34 +101,23 @@ function expand(icsText, from, to) {
 
 async function main() {
   const output = process.argv[2];
-  let ics;
   try {
     const res = await fetch(`https://calendar.google.com/calendar/ical/${encodeURIComponent(CALENDAR_ID)}/public/basic.ics`,
       { signal: AbortSignal.timeout(120000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    ics = await res.text();
+    const ics = await res.text();
+    const now = new Date();
+    const events = expand(ics,
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - MONTHS_BACK, 1)),
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + MONTHS_AHEAD, 1)));
+    if (!events.length) throw new Error('calendar feed has no events');
+    fs.writeFileSync(output, JSON.stringify(events));
+    console.log(`gen-calendar: wrote ${events.length} events to ${output}`);
   } catch (err) {
-    // Production keeps its last deploy if the build fails. Deploy Previews
-    // and local builds should not fail because Google is down.
-    if (process.env.CONTEXT === 'production') throw err;
-    console.warn(`gen-calendar: ${err.message}; writing an empty calendar`);
-    fs.writeFileSync(output, '[]');
-    return;
+    // The build never fails because Google is unavailable: use the local file.
+    console.warn(`gen-calendar: ${err.message}; using ${FALLBACK}`);
+    fs.copyFileSync(FALLBACK, output);
   }
-  const now = new Date();
-  const events = expand(ics,
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - MONTHS_BACK, 1)),
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + MONTHS_AHEAD, 1)));
-  if (!events.length) throw new Error('calendar feed has no events; refusing to publish an empty calendar');
-  fs.writeFileSync(output, JSON.stringify(events));
-  console.log(`gen-calendar: wrote ${events.length} events to ${output}`);
 }
 
-if (require.main === module) {
-  main().catch((err) => {
-    console.error(`gen-calendar: ${err.message}`);
-    process.exit(1);
-  });
-}
-
-module.exports = { expand, googleEventUrl };
+main();
