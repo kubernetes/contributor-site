@@ -10,6 +10,7 @@
     {{ $pages = (where $pages "Type" "!=" "search") }}
     {{ $pages = (where $pages ".Params.hide_summary" "!=" true) }}
     {{ $pages = (where $pages ".Parent" "!=" nil) }}
+    {{ $pages = (where $pages ".Parent.File" "!=" nil) -}}
     {{ if $parent.File }}
         {{ $pages = (where $pages "Parent.File.UniqueID" "==" $parent.File.UniqueID) }}
     {{ end }}
